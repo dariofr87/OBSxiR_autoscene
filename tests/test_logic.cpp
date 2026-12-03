@@ -71,6 +71,12 @@ int main()
 	mem = make_memory(0, true, false, false, 2);
 	assert(!IRacing::read_state(mem.data(), state, tick));
 
+	const uint32_t race_car = COND_IN_CAR | COND_RACE;
+	assert(focused_state(race_car, Focus::Sim) == race_car);
+	assert(focused_state(race_car, Focus::UI) == (COND_IN_UI | COND_RACE));
+	assert(focused_state(0, Focus::UI) == COND_IN_UI);
+	assert(focused_state(race_car, Focus::None) == 0);
+
 	const std::vector<Rule> rules = {
 		{COND_IN_CAR, "Car"},
 		{COND_IN_CAR | COND_RACE, "Race car"},
@@ -82,6 +88,7 @@ int main()
 	assert(best_rule(rules, COND_IN_GARAGE | COND_QUALIFYING)->scene == "Quali garage");
 	assert(best_rule(rules, COND_IN_GARAGE | COND_RACE) == nullptr);
 	assert(best_rule(rules, COND_IN_UI)->scene == "Menu");
+	assert(best_rule(rules, focused_state(race_car, Focus::UI))->scene == "Menu");
 
 	puts("all tests passed");
 	return 0;

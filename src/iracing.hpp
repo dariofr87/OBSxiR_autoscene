@@ -1,5 +1,7 @@
 #pragma once
 
+#include "rules.hpp"
+
 #include <cstdint>
 
 // Reads iRacing's telemetry shared memory and returns the active Condition bits.
@@ -7,7 +9,7 @@ class IRacing {
 public:
 	~IRacing();
 
-	// Returns COND_IN_UI when the sim is not running.
+	// Telemetry conditions; 0 when the sim is not running.
 	uint32_t poll();
 
 	// Parses a telemetry memory block (the shared memory map's contents).
@@ -23,6 +25,6 @@ private:
 	uint64_t last_tick_ms_ = 0;
 };
 
-// True when the foreground window belongs to an iRacing process
-// (iRacingSim64DX11.exe, iRacingUI.exe, ...).
-bool iracing_window_focused();
+// Sim: foreground window is iRacingSim*.exe. UI: any other iRacing*.exe
+// (iRacingUI.exe). None: anything else.
+Focus iracing_focus();

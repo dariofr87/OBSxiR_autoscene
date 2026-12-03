@@ -46,6 +46,18 @@ std::string find_session_type(const char *yaml, size_t len, int session_num)
 	return {};
 }
 
+uint32_t focused_state(uint32_t telemetry, Focus focus)
+{
+	switch (focus) {
+	case Focus::Sim:
+		return telemetry;
+	case Focus::UI:
+		return COND_IN_UI | (telemetry & (COND_PRACTICE | COND_QUALIFYING | COND_RACE));
+	default:
+		return 0;
+	}
+}
+
 const Rule *best_rule(const std::vector<Rule> &rules, uint32_t state)
 {
 	const Rule *best = nullptr;

@@ -43,19 +43,21 @@ static std::string g_last_scene;
 
 static void tick()
 {
-	const uint32_t state = g_iracing.poll();
-	const bool focused = iracing_window_focused();
+	const Focus focus = iracing_focus();
+	const uint32_t state = focused_state(g_iracing.poll(), focus);
 	const Rule *rule = best_rule(g_rules, state);
 	const std::string scene = rule ? rule->scene : std::string();
 
 	if (g_dialog) {
-		g_dialog->set_status(QString("iRacing: %1 | focused: %2 | rule scene: %3")
+		g_dialog->set_status(QString("Focused: %1 | state: %2 | rule scene: %3")
+					     .arg(focus == Focus::Sim  ? "iRacing sim"
+						  : focus == Focus::UI ? "iRacing UI"
+								       : "not iRacing")
 					     .arg(QString::fromStdString(state_to_string(state)))
-					     .arg(focused ? "yes" : "no")
 					     .arg(scene.empty() ? "(none)" : QString::fromStdString(scene)));
 	}
 
-	if (!focused || scene == g_last_scene)
+	if (focus == Focus::None || scene == g_last_scene)
 		return;
 	g_last_scene = scene;
 	if (scene.empty())

@@ -18,6 +18,14 @@ enum Condition : uint32_t {
 constexpr int CONDITION_COUNT = 7;
 extern const char *const CONDITION_NAMES[CONDITION_COUNT];
 
+// Which iRacing window is in the foreground.
+enum class Focus { None, Sim, UI };
+
+// Active conditions for the focused window. The sim window gets the telemetry
+// state. The iRacing UI window gets "In UI" plus the session type, since the
+// car/garage/replay view is not on screen then. No iRacing window: nothing.
+uint32_t focused_state(uint32_t telemetry, Focus focus);
+
 struct Rule {
 	uint32_t mask = 0;
 	std::string scene;

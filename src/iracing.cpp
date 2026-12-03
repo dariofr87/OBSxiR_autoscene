@@ -139,11 +139,11 @@ uint32_t IRacing::poll()
 	if (!map_) {
 		map_ = OpenFileMappingW(FILE_MAP_READ, FALSE, L"Local\\IRSDKMemMapFileName");
 		if (!map_)
-			return COND_IN_UI;
+			return 0;
 		view_ = static_cast<const char *>(MapViewOfFile(map_, FILE_MAP_READ, 0, 0, 0));
 		if (!view_) {
 			close();
-			return COND_IN_UI;
+			return 0;
 		}
 		last_tick_ms_ = GetTickCount64();
 	}
@@ -151,7 +151,7 @@ uint32_t IRacing::poll()
 	uint32_t state = 0;
 	int tick = 0;
 	if (!read_state(view_, state, tick))
-		return COND_IN_UI;
+		return 0;
 
 	// If the sim crashed, our open handle keeps the stale map alive. Drop it when
 	// telemetry stops moving; if the sim is still running we simply reopen it.
@@ -165,26 +165,30 @@ uint32_t IRacing::poll()
 	return state;
 }
 
-bool iracing_window_focused()
+Focus iracing_focus()
 {
 	HWND hwnd = GetForegroundWindow();
 	DWORD pid = 0;
 	if (!hwnd || !GetWindowThreadProcessId(hwnd, &pid) || !pid)
-		return false;
+		return Focus::None;
 
 	HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
 	if (!proc)
-		return false;
+		return Focus::None;
 	wchar_t path[MAX_PATH];
 	DWORD len = MAX_PATH;
 	const bool ok = QueryFullProcessImageNameW(proc, 0, path, &len);
 	CloseHandle(proc);
 	if (!ok)
-		return false;
+		return Focus::None;
 
 	const wchar_t *exe = wcsrchr(path, L'\\');
 	exe = exe ? exe + 1 : path;
-	return _wcsnicmp(exe, L"iRacing", 7) == 0;
+	if (_wcsnicmp(exe, L"iRacingSim", 10) == 0)
+		return Focus::Sim;
+	if (_wcsnicmp(exe, L"iRacing", 7) == 0)
+		return Focus::UI;
+	return Focus::None;
 }
 
 #else // iRacing only runs on Windows.
@@ -199,11 +203,11 @@ void IRacing::close()
 }
 uint32_t IRacing::poll()
 {
-	return COND_IN_UI;
+	return 0;
 }
-bool iracing_window_focused()
+Focus iracing_focus()
 {
-	return false;
+	return Focus::None;
 }
 
 #endif
