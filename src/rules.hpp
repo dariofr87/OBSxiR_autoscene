@@ -34,6 +34,9 @@ struct Rule {
 // Session type string from iRacing session info -> condition bit (0 if unknown).
 uint32_t session_type_condition(const std::string &session_type);
 
+// Finds a field (e.g. "SessionTime") of the given SessionNum in the session info YAML.
+std::string find_session_field(const char *yaml, size_t len, int session_num, const char *field);
+
 // Finds "SessionType" for the given SessionNum in the session info YAML.
 std::string find_session_type(const char *yaml, size_t len, int session_num);
 

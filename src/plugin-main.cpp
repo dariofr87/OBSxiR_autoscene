@@ -32,6 +32,9 @@ OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
 
 static constexpr int POLL_MS = 250;
 static constexpr const char *SAVE_KEY = "obsxir_autoscene";
+// Sources the plugin fills, if the user has added them.
+static constexpr const char *NEXT_RACE_TEXT = "iR Next Race";
+static constexpr const char *SERIES_LOGO = "iR Series Logo";
 
 static std::vector<Rule> g_rules;
 static IRacing g_iracing;
@@ -40,11 +43,48 @@ static SettingsDialog *g_dialog = nullptr;
 // Scene of the last rule acted on. We only switch when this changes, so a manual
 // scene change sticks until the iRacing state changes.
 static std::string g_last_scene;
+// series.json: { "<series id>": "<series name>", ... }
+static obs_data_t *g_series = nullptr;
+
+// Sets a string setting of a source by name, only if it changed. No-op if the source is missing.
+static void set_source_string(const char *name, const char *key, const std::string &value)
+{
+	obs_source_t *source = obs_get_source_by_name(name);
+	if (!source)
+		return;
+	obs_data_t *settings = obs_source_get_settings(source);
+	if (value != obs_data_get_string(settings, key)) {
+		obs_data_set_string(settings, key, value.c_str());
+		obs_source_update(source, settings);
+	}
+	obs_data_release(settings);
+	obs_source_release(source);
+}
+
+// Fills the "iR Next Race" text source and the "iR Series Logo" image source.
+static void update_next_race(const NextRace &race)
+{
+	const std::string id = std::to_string(race.series_id);
+	const bool upcoming = race.seconds >= 0;
+	const std::string name = upcoming && g_series ? obs_data_get_string(g_series, id.c_str()) : "";
+	set_source_string(NEXT_RACE_TEXT, "text", next_race_text(race, name));
+
+	std::string logo;
+	if (upcoming && race.series_id) {
+		char *path = obs_module_file(("logos/" + id + ".png").c_str());
+		if (path)
+			logo = path;
+		bfree(path);
+	}
+	set_source_string(SERIES_LOGO, "file", logo);
+}
 
 static void tick()
 {
 	const Focus focus = iracing_focus();
-	const uint32_t state = focused_state(g_iracing.poll(), focus);
+	NextRace race;
+	const uint32_t state = focused_state(g_iracing.poll(race), focus);
+	update_next_race(race);
 	const Rule *rule = best_rule(g_rules, state);
 	const std::string scene = rule ? rule->scene : std::string();
 
@@ -138,6 +178,10 @@ static void frontend_event(enum obs_frontend_event event, void *)
 
 bool obs_module_load(void)
 {
+	char *series = obs_module_file("series.json");
+	g_series = series ? obs_data_create_from_json_file(series) : nullptr;
+	bfree(series);
+
 	obs_frontend_add_tools_menu_item("OBSxiR AutoScene", open_settings, nullptr);
 	obs_frontend_add_save_callback(save_callback, nullptr);
 	obs_frontend_add_event_callback(frontend_event, nullptr);
@@ -149,5 +193,7 @@ void obs_module_unload(void)
 {
 	obs_frontend_remove_event_callback(frontend_event, nullptr);
 	obs_frontend_remove_save_callback(save_callback, nullptr);
+	obs_data_release(g_series);
+	g_series = nullptr;
 	obs_log(LOG_INFO, "plugin unloaded");
 }

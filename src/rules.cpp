@@ -22,10 +22,11 @@ uint32_t session_type_condition(const std::string &t)
 	return 0;
 }
 
-std::string find_session_type(const char *yaml, size_t len, int session_num)
+std::string find_session_field(const char *yaml, size_t len, int session_num, const char *field)
 {
 	const std::string doc(yaml, strnlen(yaml, len));
 	const std::string key = "SessionNum: " + std::to_string(session_num);
+	const std::string name = std::string(field) + ": ";
 
 	size_t pos = 0;
 	while ((pos = doc.find(key, pos)) != std::string::npos) {
@@ -33,17 +34,22 @@ std::string find_session_type(const char *yaml, size_t len, int session_num)
 		if (pos < doc.size() && std::isdigit(static_cast<unsigned char>(doc[pos])))
 			continue; // e.g. SessionNum: 1 vs SessionNum: 10
 
-		// SessionType belongs to this entry only if it comes before the next one.
+		// The field belongs to this entry only if it comes before the next one.
 		const size_t next = doc.find("SessionNum:", pos);
-		const size_t type = doc.find("SessionType: ", pos);
-		if (type == std::string::npos || (next != std::string::npos && type > next))
+		const size_t found = doc.find(name, pos);
+		if (found == std::string::npos || (next != std::string::npos && found > next))
 			return {};
 
-		const size_t start = type + strlen("SessionType: ");
+		const size_t start = found + name.size();
 		const size_t end = doc.find_first_of("\r\n", start);
 		return doc.substr(start, end == std::string::npos ? std::string::npos : end - start);
 	}
 	return {};
+}
+
+std::string find_session_type(const char *yaml, size_t len, int session_num)
+{
+	return find_session_field(yaml, len, session_num, "SessionType");
 }
 
 uint32_t focused_state(uint32_t telemetry, Focus focus)

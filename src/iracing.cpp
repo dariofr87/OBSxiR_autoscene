@@ -17,6 +17,7 @@ constexpr int STATUS_CONNECTED = 1;
 constexpr int MAX_BUFS = 4;
 constexpr int TYPE_BOOL = 1;
 constexpr int TYPE_INT = 2;
+constexpr int TYPE_DOUBLE = 5;
 constexpr int STALE_MS = 5000;
 
 struct VarBuf {
@@ -66,7 +67,7 @@ const VarHeader *find_var(const char *base, const Header &h, const char *name, i
 
 } // namespace
 
-bool IRacing::read_state(const char *base, uint32_t &state, int &tick)
+bool IRacing::read_state(const char *base, uint32_t &state, int &tick, NextRace *race)
 {
 	Header h;
 	memcpy(&h, base, sizeof(h));
@@ -77,6 +78,7 @@ bool IRacing::read_state(const char *base, uint32_t &state, int &tick)
 	const VarHeader *in_garage = find_var(base, h, "IsInGarage", TYPE_BOOL);
 	const VarHeader *replay = find_var(base, h, "IsReplayPlaying", TYPE_BOOL);
 	const VarHeader *session_num = find_var(base, h, "SessionNum", TYPE_INT);
+	const VarHeader *time_remain = find_var(base, h, "SessionTimeRemain", TYPE_DOUBLE);
 
 	// Copy the newest buffer; retry if the sim overwrote it mid-copy.
 	std::vector<char> buf(h.bufLen);
@@ -111,7 +113,15 @@ bool IRacing::read_state(const char *base, uint32_t &state, int &tick)
 	if (session_num && session_num->offset >= 0 && session_num->offset + 4 <= h.bufLen && h.sessionInfoLen > 0) {
 		int num;
 		memcpy(&num, buf.data() + session_num->offset, sizeof(num));
-		state |= session_type_condition(find_session_type(base + h.sessionInfoOffset, h.sessionInfoLen, num));
+		const char *yaml = base + h.sessionInfoOffset;
+		state |= session_type_condition(find_session_type(yaml, h.sessionInfoLen, num));
+
+		if (race && time_remain && time_remain->offset >= 0 && time_remain->offset + 8 <= h.bufLen) {
+			double remain;
+			memcpy(&remain, buf.data() + time_remain->offset, sizeof(remain));
+			race->series_id = find_series_id(yaml, h.sessionInfoLen);
+			race->seconds = seconds_to_race(yaml, h.sessionInfoLen, num, remain);
+		}
 	}
 	return true;
 }
@@ -134,8 +144,9 @@ void IRacing::close()
 	last_tick_ = -1;
 }
 
-uint32_t IRacing::poll()
+uint32_t IRacing::poll(NextRace &race)
 {
+	race = NextRace();
 	if (!map_) {
 		map_ = OpenFileMappingW(FILE_MAP_READ, FALSE, L"Local\\IRSDKMemMapFileName");
 		if (!map_)
@@ -150,7 +161,7 @@ uint32_t IRacing::poll()
 
 	uint32_t state = 0;
 	int tick = 0;
-	if (!read_state(view_, state, tick))
+	if (!read_state(view_, state, tick, &race))
 		return 0;
 
 	// If the sim crashed, our open handle keeps the stale map alive. Drop it when
@@ -201,8 +212,9 @@ void IRacing::close()
 	last_tick_ = -1;
 	last_tick_ms_ = 0;
 }
-uint32_t IRacing::poll()
+uint32_t IRacing::poll(NextRace &race)
 {
+	race = NextRace();
 	return 0;
 }
 Focus iracing_focus()

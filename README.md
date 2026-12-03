@@ -61,6 +61,25 @@ In car, In garage and In replay are only active while the sim window is focused.
 - Rules are saved in the current OBS scene collection.
 - In Studio Mode, OBS puts the scene in Preview, not Program.
 
+## Next race overlay
+
+In an official race's practice and qualifying, iRacing already sends the race that follows.
+The plugin can show it as `Next Race - [logo] - Formula Vee - starts in 12:34`.
+
+1. In your scene, add a **Text** source with the fixed text `Next Race -`.
+2. Add an **Image** source named exactly `iR Series Logo`.
+3. Add a **Text** source named exactly `iR Next Race`.
+4. Line them up left to right.
+
+The plugin fills `iR Next Race` with `<series name> - starts in <time>`, and points `iR Series Logo` at the series logo.
+Both go blank when no race follows (in the race itself, in a standalone practice, or with the sim closed).
+
+- Series names come from `data/series.json` in the plugin folder: `{ "231": "Formula Vee", ... }`.
+  iRacing only sends the series ID, not its name. An ID not in the file shows just `starts in <time>`.
+- Logos come from `data/logos/<series id>.png` in the plugin folder.
+- The start time is an estimate: time left in this session plus the length of each session before the race.
+  It does not count the short gaps between sessions.
+
 ## Build
 
 Uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) build system.
@@ -73,5 +92,5 @@ Uses the official [obs-plugintemplate](https://github.com/obsproject/obs-plugint
 ## Tests
 
 ```bash
-g++ -std=c++17 -Isrc tests/test_logic.cpp src/rules.cpp src/iracing.cpp -o test_logic && ./test_logic
+g++ -std=c++17 -Isrc tests/test_logic.cpp src/rules.cpp src/iracing.cpp src/next-race.cpp -o test_logic && ./test_logic
 ```
