@@ -26,13 +26,14 @@ To uninstall: Windows Settings → Apps → "OBSxiR AutoScene (OBS plugin)" → 
 
 Example set:
 
-| In car | In garage | In replay | Practice | Qualifying | Race | In UI | Scene |
-|---|---|---|---|---|---|---|---|
-| ✔ | | | | | | | Onboard |
-| ✔ | | | | | ✔ | | Race onboard |
-| | ✔ | | | | | | Garage |
-| | | ✔ | | | | | Replay |
-| | | | | | | ✔ | Menu |
+| In car | In garage | In replay | Practice | Qualifying | Race | In UI | In iRacing | Scene |
+|---|---|---|---|---|---|---|---|---|
+| ✔ | | | | | | | | Onboard |
+| ✔ | | | | | ✔ | | | Race onboard |
+| | ✔ | | | | | | | Garage |
+| | | ✔ | | | | | | Replay |
+| | | | | | | ✔ | | Menu |
+| | | | | | | | ✔ | iRacing (anything else) |
 
 In a race, "Race onboard" beats "Onboard" because it has more ticks.
 
@@ -47,6 +48,7 @@ In a race, "Race onboard" beats "Onboard" because it has more ticks.
 | Qualifying | current session is `Open Qualify`, `Lone Qualify`, ... |
 | Race | current session is `Race`, `Heat Race`, ... |
 | In UI | the iRacing UI app window is focused, also while the sim is running |
+| In iRacing | any iRacing window (sim or UI) is focused |
 
 While the iRacing UI is focused, the session states (Practice, Qualifying, Race) stay active.
 So `In UI` + `Race` works: "looking at the UI during a race".
@@ -55,6 +57,7 @@ In car, In garage and In replay are only active while the sim window is focused.
 ## How switching works
 
 - When several rules match, the rule with the most ticked states wins. On a tie, the higher row wins.
+  "In iRacing" is not counted, so a rule with only "In iRacing" is a fallback: it is used when no other rule matches.
 - Scenes only change while an iRacing window (sim or UI) has focus.
   A change that happens while you are in another app is applied when you click back into iRacing.
 - A scene is switched only when the winning rule changes. If you change scene by hand, it stays until the iRacing state changes.

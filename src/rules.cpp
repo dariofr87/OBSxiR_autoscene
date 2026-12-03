@@ -5,7 +5,7 @@
 #include <cstring>
 
 const char *const CONDITION_NAMES[CONDITION_COUNT] = {
-	"In car", "In garage", "In replay", "Practice", "Qualifying", "Race", "In UI",
+	"In car", "In garage", "In replay", "Practice", "Qualifying", "Race", "In UI", "In iRacing",
 };
 
 uint32_t session_type_condition(const std::string &t)
@@ -50,9 +50,9 @@ uint32_t focused_state(uint32_t telemetry, Focus focus)
 {
 	switch (focus) {
 	case Focus::Sim:
-		return telemetry;
+		return COND_IN_IRACING | telemetry;
 	case Focus::UI:
-		return COND_IN_UI | (telemetry & (COND_PRACTICE | COND_QUALIFYING | COND_RACE));
+		return COND_IN_IRACING | COND_IN_UI | (telemetry & (COND_PRACTICE | COND_QUALIFYING | COND_RACE));
 	default:
 		return 0;
 	}
@@ -61,11 +61,11 @@ uint32_t focused_state(uint32_t telemetry, Focus focus)
 const Rule *best_rule(const std::vector<Rule> &rules, uint32_t state)
 {
 	const Rule *best = nullptr;
-	size_t best_count = 0;
+	int best_count = -1;
 	for (const Rule &r : rules) {
 		if (!r.mask || r.scene.empty() || (state & r.mask) != r.mask)
 			continue;
-		const size_t count = std::bitset<32>(r.mask).count();
+		const int count = static_cast<int>(std::bitset<32>(r.mask & ~COND_IN_IRACING).count());
 		if (count > best_count) {
 			best = &r;
 			best_count = count;

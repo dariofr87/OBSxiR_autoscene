@@ -22,6 +22,7 @@ SettingsDialog::SettingsDialog(QWidget *parent, const std::vector<Rule> &rules) 
 
 	auto *help = new QLabel("Each row is a rule. Tick every iRacing state that must be active at the same time, "
 				"then pick the scene.\nWhen several rules match, the one with the most ticked states "
+				"(not counting In iRacing) "
 				"wins. Scenes only change while an iRacing window has focus.",
 				this);
 	help->setWordWrap(true);
